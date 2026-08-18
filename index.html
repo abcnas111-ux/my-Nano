@@ -1,0 +1,1555 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>تطبيق العلوم التفاعلي | بإشراف الدكتورة منار</title>
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts: Cairo & Tajawal -->
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700;800;900&family=Tajawal:wght@400;500;700;900&display=swap" rel="stylesheet">
+    <!-- Chart.js for real-time thermal graphs -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Canvas Confetti for quiz completion -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        brand: {
+                            50: '#f0fdfa',
+                            100: '#ccfbf1',
+                            500: '#14b8a6',
+                            600: '#0d9488',
+                            700: '#0f766e',
+                            800: '#115e59',
+                            900: '#134e4a',
+                        },
+                        science: {
+                            hot: '#ef4444',
+                            cold: '#0ea5e9',
+                            accent: '#f59e0b',
+                            purple: '#8b5cf6'
+                        }
+                    },
+                    fontFamily: {
+                        cairo: ['Cairo', 'sans-serif'],
+                        tajawal: ['Tajawal', 'sans-serif']
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            font-family: 'Cairo', sans-serif;
+            background-color: #0f172a;
+            color: #f8fafc;
+            overflow-x: hidden;
+        }
+
+        .glass-card {
+            background: rgba(30, 41, 59, 0.7);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 1rem;
+        }
+
+        .glass-nav {
+            background: rgba(15, 23, 42, 0.85);
+            backdrop-filter: blur(16px);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        /* Flame effect */
+        .flame {
+            width: 24px;
+            height: 35px;
+            background: linear-gradient(to top, #ff4500, #ffaa00, #ffff00);
+            border-radius: 50% 50% 20% 20%;
+            animation: burn 0.2s infinite alternate ease-in-out;
+            margin: 0 auto;
+            box-shadow: 0 0 15px #ff4500;
+        }
+
+        @keyframes burn {
+            0% { transform: scaleY(1) scaleX(1); }
+            100% { transform: scaleY(1.15) scaleX(0.9); }
+        }
+
+        /* Pulse badge */
+        .pulse-badge {
+            animation: pulse-glow 2s infinite;
+        }
+
+        @keyframes pulse-glow {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(20, 184, 166, 0.7); }
+            50% { box-shadow: 0 0 0 10px rgba(20, 184, 166, 0); }
+        }
+
+        /* Thermometer mercury level smooth transition */
+        .mercury-bar {
+            transition: height 0.4s ease-out;
+        }
+
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0f172a;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #334155;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #14b8a6;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between selection:bg-brand-500 selection:text-white">
+
+    <!-- NAVIGATION BAR -->
+    <header class="sticky top-0 z-50 glass-nav shadow-lg">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-20">
+                
+                <!-- Logo & Doctor Title -->
+                <div class="flex items-center space-x-4 space-x-reverse">
+                    <div class="w-12 h-12 rounded-2xl bg-gradient-to-tr from-brand-600 to-teal-300 flex items-center justify-center text-white shadow-lg shadow-brand-500/30 ring-2 ring-white/20">
+                        <i class="fa-solid fa-flask-vial text-2xl"></i>
+                    </div>
+                    <div>
+                        <h1 class="text-xl sm:text-2xl font-black text-transparent bg-clip-text bg-gradient-to-r from-teal-300 via-cyan-200 to-white">
+                            مختبر العلوم التفاعلي
+                        </h1>
+                        <p class="text-xs text-teal-300 font-semibold flex items-center gap-1">
+                            <i class="fa-solid fa-user-graduate"></i>
+                            إعداد وإشراف: <span class="text-amber-300 underline font-bold">الدكتورة منار</span>
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Desktop Navigation Buttons -->
+                <nav class="hidden md:flex items-center gap-2">
+                    <button onclick="switchTab('home')" id="nav-home" class="tab-btn px-4 py-2 rounded-xl text-sm font-bold transition flex items-center gap-2 bg-brand-600 text-white shadow-md">
+                        <i class="fa-solid fa-house"></i> الرئيسية
+                    </button>
+                    <button onclick="switchTab('experiments')" id="nav-experiments" class="tab-btn px-4 py-2 rounded-xl text-sm font-bold text-slate-300 hover:text-white hover:bg-slate-800 transition flex items-center gap-2">
+                        <i class="fa-solid fa-vial-circle-check"></i> التجارب والمحاكاة
+                    </button>
+                    <button onclick="switchTab('applications')" id="nav-applications" class="tab-btn px-4 py-2 rounded-xl text-sm font-bold text-slate-300 hover:text-white hover:bg-slate-800 transition flex items-center gap-2">
+                        <i class="fa-solid fa-car-battery"></i> تطبيقات حياتية
+                    </button>
+                    <button onclick="switchTab('games')" id="nav-games" class="tab-btn px-4 py-2 rounded-xl text-sm font-bold text-slate-300 hover:text-white hover:bg-slate-800 transition flex items-center gap-2">
+                        <i class="fa-solid fa-gamepad"></i> الأنشطة والألعاب
+                    </button>
+                    <button onclick="switchTab('quiz')" id="nav-quiz" class="tab-btn px-4 py-2 rounded-xl text-sm font-bold text-slate-300 hover:text-white hover:bg-slate-800 transition flex items-center gap-2 border border-amber-500/40 text-amber-300 hover:bg-amber-500/10">
+                        <i class="fa-solid fa-pen-to-square"></i> الاختبار الشامل
+                    </button>
+                </nav>
+
+                <!-- Mobile Menu Toggle Button -->
+                <button onclick="toggleMobileMenu()" class="md:hidden p-2 rounded-lg bg-slate-800 text-slate-300 hover:text-white focus:outline-none">
+                    <i class="fa-solid fa-bars text-xl"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- Mobile Dropdown Menu -->
+        <div id="mobile-menu" class="hidden md:hidden bg-slate-900 border-b border-slate-800 px-4 py-3 space-y-2">
+            <button onclick="switchTab('home'); toggleMobileMenu()" class="w-full text-right px-4 py-2.5 rounded-lg font-bold text-white bg-brand-600 flex items-center gap-3">
+                <i class="fa-solid fa-house text-brand-200"></i> الرئيسية
+            </button>
+            <button onclick="switchTab('experiments'); toggleMobileMenu()" class="w-full text-right px-4 py-2.5 rounded-lg font-bold text-slate-300 hover:bg-slate-800 flex items-center gap-3">
+                <i class="fa-solid fa-vial-circle-check text-cyan-400"></i> التجارب والمحاكاة
+            </button>
+            <button onclick="switchTab('applications'); toggleMobileMenu()" class="w-full text-right px-4 py-2.5 rounded-lg font-bold text-slate-300 hover:bg-slate-800 flex items-center gap-3">
+                <i class="fa-solid fa-car-battery text-amber-400"></i> تطبيقات حياتية
+            </button>
+            <button onclick="switchTab('games'); toggleMobileMenu()" class="w-full text-right px-4 py-2.5 rounded-lg font-bold text-slate-300 hover:bg-slate-800 flex items-center gap-3">
+                <i class="fa-solid fa-gamepad text-purple-400"></i> الأنشطة والألعاب
+            </button>
+            <button onclick="switchTab('quiz'); toggleMobileMenu()" class="w-full text-right px-4 py-2.5 rounded-lg font-bold text-amber-300 bg-amber-500/10 border border-amber-500/30 flex items-center gap-3">
+                <i class="fa-solid fa-pen-to-square"></i> الاختبار الشامل
+            </button>
+        </div>
+    </header>
+
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex-grow w-full">
+
+        <!-- ========================================== -->
+        <!-- TAB 1: HOME PAGE SECTION -->
+        <!-- ========================================== -->
+        <section id="section-home" class="space-y-8 animate-fadeIn">
+            
+            <!-- Hero Banner -->
+            <div class="relative overflow-hidden rounded-3xl bg-gradient-to-r from-slate-900 via-brand-950 to-slate-900 border border-teal-500/30 p-8 sm:p-12 shadow-2xl">
+                <div class="absolute -top-24 -left-24 w-72 h-72 bg-brand-500/20 rounded-full blur-3xl pointer-events-none"></div>
+                <div class="absolute -bottom-24 -right-24 w-72 h-72 bg-amber-500/15 rounded-full blur-3xl pointer-events-none"></div>
+
+                <div class="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+                    <div class="lg:col-span-8 space-y-6">
+                        <div class="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-brand-500/20 border border-brand-400/30 text-teal-300 text-sm font-bold pulse-badge">
+                            <i class="fa-solid fa-star text-amber-400"></i> منصة العلوم الرقمية التفاعلية
+                        </div>
+                        <h2 class="text-3xl sm:text-5xl font-black text-white leading-tight">
+                            العوامل المؤثرة على <span class="text-transparent bg-clip-text bg-gradient-to-r from-teal-300 to-amber-300">مقدار تغير درجة حرارة الأجسام</span>
+                        </h2>
+                        <p class="text-slate-300 text-base sm:text-lg leading-relaxed">
+                            مرحباً بكم في منصة التعليم المعملي الذكية. صُمم هذا التطبيق خصيصاً بمتابعة وإشراف <span class="text-amber-300 font-bold">الدكتورة منار</span> لتجسيد جميع التجارب العملية، المحاكاة التفاعلية، والأنشطة الرقمية لمادة العلوم بطريقة مشوقة وسهلة الفهم.
+                        </p>
+                        
+                        <div class="flex flex-wrap gap-4 pt-2">
+                            <button onclick="switchTab('experiments')" class="px-6 py-3.5 rounded-2xl bg-gradient-to-r from-brand-600 to-teal-500 hover:from-brand-500 hover:to-teal-400 text-white font-bold text-base shadow-lg shadow-brand-500/30 hover:scale-105 transition flex items-center gap-3">
+                                <i class="fa-solid fa-play text-amber-300"></i> ابدأ المحاكاة المعملية
+                            </button>
+                            <button onclick="switchTab('quiz')" class="px-6 py-3.5 rounded-2xl bg-slate-800 hover:bg-slate-700 text-amber-300 font-bold text-base border border-amber-500/30 hover:scale-105 transition flex items-center gap-3">
+                                <i class="fa-solid fa-award"></i> خض الاختبار الشامل
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Interactive Quick Card -->
+                    <div class="lg:col-span-4 glass-card p-6 border-teal-500/30 text-center space-y-4">
+                        <div class="w-20 h-20 mx-auto rounded-full bg-gradient-to-tr from-amber-500 to-amber-300 flex items-center justify-center text-slate-950 text-3xl font-black shadow-xl ring-4 ring-amber-400/20">
+                            <i class="fa-solid fa-user-doctor"></i>
+                        </div>
+                        <h3 class="text-xl font-bold text-white">إشراف د. منار</h3>
+                        <p class="text-slate-400 text-sm">
+                            تعلم كيف تؤثر "الكتلة"، "نوع المادة"، و"الحالة الفيزيائية" على الطاقة الحرارية والجزيئات!
+                        </p>
+                        <div class="pt-2 border-t border-slate-700/60 flex justify-around text-xs font-semibold text-teal-300">
+                            <span><i class="fa-solid fa-vial"></i> 4 تجارب</span>
+                            <span><i class="fa-solid fa-gamepad"></i> 3 ألعاب</span>
+                            <span><i class="fa-solid fa-clipboard-question"></i> اختبار كامل</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Main Factors Mind Map Grid -->
+            <div class="space-y-4">
+                <h3 class="text-2xl font-bold text-white flex items-center gap-3">
+                    <i class="fa-solid fa-sitemap text-brand-500"></i>
+                    العوامل الرئيسية المحددة لمقدار التغير في درجة الحرارة:
+                </h3>
+                
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <!-- Factor 1 -->
+                    <div class="glass-card p-6 border-teal-500/20 hover:border-teal-500/50 transition group hover:-translate-y-1">
+                        <div class="w-14 h-14 rounded-2xl bg-teal-500/20 text-teal-300 flex items-center justify-center text-2xl font-bold mb-4 group-hover:scale-110 transition">
+                            1
+                        </div>
+                        <h4 class="text-xl font-bold text-teal-300 mb-2 flex items-center gap-2">
+                            <i class="fa-solid fa-weight-hanging"></i> كتلة المادة
+                        </h4>
+                        <p class="text-slate-300 text-sm leading-relaxed mb-4">
+                            كلما **قلت كتلة المادة**، ازداد مقدار الارتفاع في درجة حرارتها عند اكتساب نفس الكمية من الطاقة الحرارية.
+                        </p>
+                        <span class="inline-block text-xs text-amber-300 font-bold bg-amber-500/10 px-3 py-1 rounded-full border border-amber-500/20">
+                            علاقة عكسية مع مقدار التغير
+                        </span>
+                    </div>
+
+                    <!-- Factor 2 -->
+                    <div class="glass-card p-6 border-amber-500/20 hover:border-amber-500/50 transition group hover:-translate-y-1">
+                        <div class="w-14 h-14 rounded-2xl bg-amber-500/20 text-amber-300 flex items-center justify-center text-2xl font-bold mb-4 group-hover:scale-110 transition">
+                            2
+                        </div>
+                        <h4 class="text-xl font-bold text-amber-300 mb-2 flex items-center gap-2">
+                            <i class="fa-solid fa-atom"></i> نوع المادة (الحرارة النوعية)
+                        </h4>
+                        <p class="text-slate-300 text-sm leading-relaxed mb-4">
+                            تختلف المواد الكتل المتساوية في مقدار التغير في درجة الحرارة لاختلاف **الحرارة النوعية** لكل مادة.
+                        </p>
+                        <span class="inline-block text-xs text-teal-300 font-bold bg-teal-500/10 px-3 py-1 rounded-full border border-teal-500/20">
+                            خاصية مميزة ونوعية للمادة
+                        </span>
+                    </div>
+
+                    <!-- Factor 3 -->
+                    <div class="glass-card p-6 border-purple-500/20 hover:border-purple-500/50 transition group hover:-translate-y-1">
+                        <div class="w-14 h-14 rounded-2xl bg-purple-500/20 text-purple-300 flex items-center justify-center text-2xl font-bold mb-4 group-hover:scale-110 transition">
+                            3
+                        </div>
+                        <h4 class="text-xl font-bold text-purple-300 mb-2 flex items-center gap-2">
+                            <i class="fa-solid fa-cubes"></i> الحالة الفيزيائية للمادة
+                        </h4>
+                        <p class="text-slate-300 text-sm leading-relaxed mb-4">
+                            تختلف الحرارة النوعية لنفس المادة باختلاف حالتها (صلبة كالثلج مقابل سائلة كالماء) مما يغير معدل التسخين.
+                        </p>
+                        <span class="inline-block text-xs text-purple-300 font-bold bg-purple-500/10 px-3 py-1 rounded-full border border-purple-500/20">
+                            الحرارة النوعية للثلج نصف الماء
+                        </span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Heat Transfer Concept Box -->
+            <div class="glass-card p-6 border-slate-700 space-y-4">
+                <h4 class="text-lg font-bold text-amber-300 flex items-center gap-2">
+                    <i class="fa-solid fa-fire-burner"></i> قاعدة أساسية: اكتساب وفقدان الطاقة الحرارية
+                </h4>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div class="p-4 rounded-xl bg-red-950/40 border border-red-500/30 flex items-center gap-4">
+                        <div class="w-12 h-12 rounded-full bg-red-500/20 text-red-400 flex items-center justify-center text-xl font-bold">
+                            <i class="fa-solid fa-temperature-arrow-up"></i>
+                        </div>
+                        <div>
+                            <h5 class="font-bold text-red-300">اكتساب الجسم لطاقة حرارية</h5>
+                            <p class="text-slate-300 text-sm">يرفع درجة حرارته بزيادة متوسط طاقة حركة جزيئاته.</p>
+                        </div>
+                    </div>
+                    <div class="p-4 rounded-xl bg-cyan-950/40 border border-cyan-500/30 flex items-center gap-4">
+                        <div class="w-12 h-12 rounded-full bg-cyan-500/20 text-cyan-400 flex items-center justify-center text-xl font-bold">
+                            <i class="fa-solid fa-temperature-arrow-down"></i>
+                        </div>
+                        <div>
+                            <h5 class="font-bold text-cyan-300">فقدان الجسم لطاقة حرارية</h5>
+                            <p class="text-slate-300 text-sm">يخفض درجة حرارته بنقصان متوسط طاقة حركة جزيئاته.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+
+        <!-- ========================================== -->
+        <!-- TAB 2: INTERACTIVE EXPERIMENTS & SIMULATIONS -->
+        <!-- ========================================== -->
+        <section id="section-experiments" class="hidden space-y-8 animate-fadeIn">
+            
+            <div class="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 border-b border-slate-800 pb-4">
+                <div>
+                    <h2 class="text-2xl sm:text-3xl font-black text-white flex items-center gap-3">
+                        <i class="fa-solid fa-flask text-teal-400"></i> المعمل التفاعلي والمحاكاة
+                    </h2>
+                    <p class="text-slate-400 text-sm">اختر التجربة العملية للتحكم في المتغيرات وملاحظة النتائج مباشرة تحت إشراف **د. منار**</p>
+                </div>
+                <!-- Experiment Selector Sub-Tabs -->
+                <div class="flex flex-wrap gap-2">
+                    <button onclick="showSubExp('exp1')" id="sub-exp1" class="exp-tab-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold bg-brand-600 text-white">1. حاسة اللمس</button>
+                    <button onclick="showSubExp('exp2')" id="sub-exp2" class="exp-tab-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold bg-slate-800 text-slate-300 hover:text-white">2. أثر الكتلة</button>
+                    <button onclick="showSubExp('exp3')" id="sub-exp3" class="exp-tab-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold bg-slate-800 text-slate-300 hover:text-white">3. نوع المادة</button>
+                    <button onclick="showSubExp('exp4')" id="sub-exp4" class="exp-tab-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold bg-slate-800 text-slate-300 hover:text-white">4. الحالة الفيزيائية</button>
+                </div>
+            </div>
+
+            <!-- Sub Experiment 1: Sense of Temperature (Hands in water) -->
+            <div id="sub-exp-1" class="sub-experiment-box space-y-6">
+                <div class="glass-card p-6 border-teal-500/30">
+                    <div class="flex items-center justify-between mb-4">
+                        <h3 class="text-xl font-bold text-teal-300 flex items-center gap-2">
+                            <i class="fa-solid fa-hand-sparkles"></i> تجربة (1): استدلال انتقال الحرارة (وضع اليدين في الماء)
+                        </h3>
+                        <span class="text-xs bg-teal-500/20 text-teal-300 font-bold px-3 py-1 rounded-full">صفحة 84 بالملف</span>
+                    </div>
+
+                    <p class="text-slate-300 text-sm mb-6">
+                        اضغط على زر **"ضع اليدين في الماء الساخن والبارد"** أولاً، ثم **"ضع اليدين في الماء الفاتر"** لملاحظة شعور اليدين وتفسير اتجاه انتقال الحرارة!
+                    </p>
+
+                    <!-- Interactive Hands Demo Canvas / Diagram -->
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-6 text-center">
+                        <!-- Beaker Hot -->
+                        <div class="p-4 rounded-2xl bg-red-950/30 border border-red-500/40 relative">
+                            <div class="text-red-400 font-bold mb-2"><i class="fa-solid fa-temperature-full"></i> ماء ساخن (50°C)</div>
+                            <div id="hand-left-status" class="h-28 rounded-xl bg-red-900/40 flex items-center justify-center text-4xl text-slate-500">
+                                <i class="fa-solid fa-hand"></i>
+                            </div>
+                            <p id="hand-left-desc" class="text-xs text-slate-400 mt-2">انقر لبدء التجربة</p>
+                        </div>
+
+                        <!-- Beaker Lukewarm -->
+                        <div class="p-4 rounded-2xl bg-teal-950/30 border border-teal-500/40 relative">
+                            <div class="text-teal-300 font-bold mb-2"><i class="fa-solid fa-faucet-drip"></i> ماء فاتر (25°C)</div>
+                            <div id="hands-middle-status" class="h-28 rounded-xl bg-teal-900/40 flex items-center justify-center gap-4 text-4xl text-slate-500">
+                                <i class="fa-solid fa-hand"></i>
+                                <i class="fa-solid fa-hand scale-x-[-1]"></i>
+                            </div>
+                            <p id="hands-middle-desc" class="text-xs text-slate-400 mt-2">كأس ماء الصنبور</p>
+                        </div>
+
+                        <!-- Beaker Cold -->
+                        <div class="p-4 rounded-2xl bg-cyan-950/30 border border-cyan-500/40 relative">
+                            <div class="text-cyan-400 font-bold mb-2"><i class="fa-solid fa-snowflake"></i> ماء بارد (10°C)</div>
+                            <div id="hand-right-status" class="h-28 rounded-xl bg-cyan-900/40 flex items-center justify-center text-4xl text-slate-500">
+                                <i class="fa-solid fa-hand scale-x-[-1]"></i>
+                            </div>
+                            <p id="hand-right-desc" class="text-xs text-slate-400 mt-2">انقر لبدء التجربة</p>
+                        </div>
+                    </div>
+
+                    <!-- Control Buttons -->
+                    <div class="flex flex-wrap gap-4 justify-center mt-6">
+                        <button onclick="runExp1Step1()" class="px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold text-sm shadow">
+                            <i class="fa-solid fa-step-forward"></i> الخطوة 1: غمس اليدين في الماء الساخن والبارد
+                        </button>
+                        <button onclick="runExp1Step2()" id="btn-exp1-step2" disabled class="px-5 py-2.5 rounded-xl bg-slate-700 text-slate-500 font-bold text-sm cursor-not-allowed">
+                            <i class="fa-solid fa-hand-pointer"></i> الخطوة 2: نقل اليدين للماء الفاتر
+                        </button>
+                        <button onclick="resetExp1()" class="px-4 py-2.5 rounded-xl bg-slate-800 text-slate-300 hover:text-white text-sm">
+                            <i class="fa-solid fa-rotate-left"></i> إعادة
+                        </button>
+                    </div>
+
+                    <!-- Conclusion Box -->
+                    <div id="exp1-conclusion" class="hidden mt-6 p-4 rounded-xl bg-slate-900 border border-amber-500/30 space-y-2">
+                        <h4 class="font-bold text-amber-300 flex items-center gap-2">
+                            <i class="fa-solid fa-lightbulb"></i> استنتاج د. منار والتفسير العلمي:
+                        </h4>
+                        <p class="text-slate-300 text-sm leading-relaxed">
+                            • **اليد الأولى (التي كانت بالماء الساخن):** تشعر **بالبرودة** في الماء الفاتر لأنها <span class="text-cyan-300 font-bold">تفقد طاقة حرارية</span>.<br>
+                            • **اليد الثانية (التي كانت بالماء البارد):** تشعر **بالسخونة** في الماء الفاتر لأنها <span class="text-red-400 font-bold">تكتسب طاقة حرارية</span>.<br>
+                            • **النتيجة:** حاسة اللمس مقياس **غير دقيق** لدرجة الحرارة، وانتقال الحرارة يُستدل عليه بـ (اكتساب أو فقدان) الطاقة الحرارية.
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Sub Experiment 2: Effect of Mass on Temp Change -->
+            <div id="sub-exp-2" class="sub-experiment-box hidden space-y-6">
+                <div class="glass-card p-6 border-amber-500/30">
+                    <div class="flex items-center justify-between mb-4">
+                        <h3 class="text-xl font-bold text-amber-300 flex items-center gap-2">
+                            <i class="fa-solid fa-scale-balanced"></i> تجربة (2): أثر كتلة المادة على تغير درجة حرارتها
+                        </h3>
+                        <span class="text-xs bg-amber-500/20 text-amber-300 font-bold px-3 py-1 rounded-full">نشاط عملي 1 - صفحة 85</span>
+                    </div>
+
+                    <!-- Variables Definition Badges -->
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-6 text-xs text-center font-bold">
+                        <div class="p-2.5 rounded-lg bg-teal-500/10 border border-teal-500/30 text-teal-300">
+                            المتغير المستقل: <span class="text-white font-normal">كتلة الماء (1kg مقابل ½kg)</span>
+                        </div>
+                        <div class="p-2.5 rounded-lg bg-amber-500/10 border border-amber-500/30 text-amber-300">
+                            المتغير التابع: <span class="text-white font-normal">مقدار التغير في درجة الحرارة</span>
+                        </div>
+                        <div class="p-2.5 rounded-lg bg-slate-800 border border-slate-700 text-slate-300">
+                            المتغير الضابط: <span class="text-white font-normal">زمن التسخين وشعلة بنسن ونوع المادة</span>
+                        </div>
+                    </div>
+
+                    <!-- Dual Heating Simulation Canvas / Display -->
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-8 items-center">
+                        
+                        <!-- Beaker A (1 kg water) -->
+                        <div class="p-5 rounded-2xl bg-slate-900/80 border border-slate-700 text-center space-y-4 relative">
+                            <div class="font-bold text-slate-200">الكأس (A): كتلة ماء أكبر (1 كجم)</div>
+                            
+                            <!-- Visual Thermometer & Beaker -->
+                            <div class="relative w-36 h-48 mx-auto border-4 border-slate-600 border-t-0 rounded-b-3xl bg-cyan-950/40 overflow-hidden flex flex-col justify-end p-2">
+                                <!-- Water Level -->
+                                <div class="w-full bg-cyan-500/30 border-t-2 border-cyan-400 rounded-b-xl relative transition-all duration-300" style="height: 80%;">
+                                    <!-- Animated Particles -->
+                                    <canvas id="particles-A" class="w-full h-full absolute top-0 left-0"></canvas>
+                                </div>
+                                <!-- Thermometer overlay -->
+                                <div class="absolute right-3 top-2 bottom-2 w-4 bg-slate-800 border border-slate-600 rounded-full flex flex-col justify-end p-0.5">
+                                    <div id="thermo-A" class="w-full bg-red-500 rounded-full mercury-bar" style="height: 20%;"></div>
+                                </div>
+                            </div>
+
+                            <!-- Burner Flame A -->
+                            <div id="flame-A" class="flame hidden"></div>
+
+                            <!-- Temperature Reading -->
+                            <div class="text-2xl font-black text-amber-300 font-mono">
+                                <span id="temp-A">20.0</span> °C
+                            </div>
+                            <div class="text-xs text-slate-400">التغير (ΔT): <span id="delta-A" class="text-teal-300 font-bold">0.0</span> °C</div>
+                        </div>
+
+                        <!-- Beaker B (0.5 kg water) -->
+                        <div class="p-5 rounded-2xl bg-slate-900/80 border border-amber-500/40 text-center space-y-4 relative">
+                            <div class="font-bold text-amber-300">الكأس (B): كتلة ماء أقل (½ كجم)</div>
+                            
+                            <!-- Visual Thermometer & Beaker -->
+                            <div class="relative w-36 h-48 mx-auto border-4 border-amber-600/60 border-t-0 rounded-b-3xl bg-cyan-950/40 overflow-hidden flex flex-col justify-end p-2">
+                                <!-- Water Level -->
+                                <div class="w-full bg-cyan-500/30 border-t-2 border-cyan-400 rounded-b-xl relative transition-all duration-300" style="height: 40%;">
+                                    <!-- Animated Particles -->
+                                    <canvas id="particles-B" class="w-full h-full absolute top-0 left-0"></canvas>
+                                </div>
+                                <!-- Thermometer overlay -->
+                                <div class="absolute right-3 top-2 bottom-2 w-4 bg-slate-800 border border-slate-600 rounded-full flex flex-col justify-end p-0.5">
+                                    <div id="thermo-B" class="w-full bg-red-500 rounded-full mercury-bar" style="height: 20%;"></div>
+                                </div>
+                            </div>
+
+                            <!-- Burner Flame B -->
+                            <div id="flame-B" class="flame hidden"></div>
+
+                            <!-- Temperature Reading -->
+                            <div class="text-2xl font-black text-amber-300 font-mono">
+                                <span id="temp-B">20.0</span> °C
+                            </div>
+                            <div class="text-xs text-slate-400">التغير (ΔT): <span id="delta-B" class="text-amber-400 font-bold">0.0</span> °C</div>
+                        </div>
+
+                    </div>
+
+                    <!-- Simulation Controls & Timer -->
+                    <div class="space-y-4 pt-4 border-t border-slate-800">
+                        <div class="flex flex-wrap items-center justify-between gap-4">
+                            <div class="flex items-center gap-3">
+                                <span class="text-sm font-bold text-slate-300">زمن التسخين المستغرق:</span>
+                                <span id="timer-exp2" class="px-4 py-1.5 rounded-lg bg-slate-900 font-mono text-xl font-bold text-teal-300 border border-teal-500/30">00:00</span>
+                            </div>
+
+                            <div class="flex gap-3">
+                                <button onclick="toggleHeatingExp2()" id="btn-heat-exp2" class="px-6 py-2.5 rounded-xl bg-red-600 hover:bg-red-500 text-white font-bold text-sm shadow-lg shadow-red-600/30 flex items-center gap-2">
+                                    <i class="fa-solid fa-fire"></i> تشغيل شعلة بنسن
+                                </button>
+                                <button onclick="resetExp2()" class="px-4 py-2.5 rounded-xl bg-slate-800 text-slate-300 hover:text-white text-sm">
+                                    <i class="fa-solid fa-rotate-left"></i> إعادة ضبط
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Live Chart -->
+                    <div class="mt-6 p-4 rounded-xl bg-slate-900 border border-slate-800 h-64">
+                        <canvas id="chartExp2"></canvas>
+                    </div>
+
+                    <!-- Explanation Card -->
+                    <div class="p-4 rounded-xl bg-amber-500/10 border border-amber-500/30 text-slate-200 text-sm leading-relaxed">
+                        <h4 class="font-bold text-amber-300 mb-1 flex items-center gap-2">
+                            <i class="fa-solid fa-circle-question"></i> علل لـ د. منار: يزداد مقدار الارتفاع في درجة حرارة الماء بنقصان كتلتها عند تسخينهما بنفس اللهب؟
+                        </h4>
+                        <p>
+                            **الجواب:** لأن كمية الطاقة الحرارية المكتسبة تتوزع على **عدد أقل من الجزيئات** في الكأس (B)، فيزداد متوسط طاقة حركتها بمقدار أكبر مقارنة بالكأس (A).
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Sub Experiment 3: Effect of Material Type & Specific Heat -->
+            <div id="sub-exp-3" class="sub-experiment-box hidden space-y-6">
+                <div class="glass-card p-6 border-teal-500/30">
+                    <div class="flex items-center justify-between mb-4">
+                        <h3 class="text-xl font-bold text-teal-300 flex items-center gap-2">
+                            <i class="fa-solid fa-atom"></i> تجربة (3): أثر نوع المادة والحرارة النوعية (Specific Heat)
+                        </h3>
+                        <span class="text-xs bg-teal-500/20 text-teal-300 font-bold px-3 py-1 rounded-full">نشاط عملي 2 - صفحة 87</span>
+                    </div>
+
+                    <p class="text-slate-300 text-sm mb-4">
+                        قارن تسخين **كتلتين متساويتين (1 كجم)** من مواد مختلفة (ماء، زيت، نحاس، ألومنيوم، زئبق) تحت نفس كمية الحرارة.
+                    </p>
+
+                    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                        
+                        <!-- Left Selector & Controls -->
+                        <div class="lg:col-span-5 space-y-4">
+                            <div class="p-4 rounded-xl bg-slate-900 border border-slate-800 space-y-3">
+                                <label class="block text-xs font-bold text-slate-400">اختر المادة الأولى (A):</label>
+                                <select id="select-mat-A" onchange="updateExp3Materials()" class="w-full bg-slate-800 border border-slate-700 rounded-lg p-2.5 text-sm text-white font-bold focus:border-teal-500 outline-none">
+                                    <option value="water" selected>الماء (سائل) - c = 4180 J/kg.°C</option>
+                                    <option value="oil">زيت الذرة - c = 2000 J/kg.°C</option>
+                                    <option value="aluminum">الألومنيوم - c = 900 J/kg.°C</option>
+                                    <option value="copper">النحاس - c = 385 J/kg.°C</option>
+                                    <option value="mercury">الزئبق - c = 140 J/kg.°C</option>
+                                </select>
+
+                                <label class="block text-xs font-bold text-slate-400 pt-2">اختر المادة الثانية (B):</label>
+                                <select id="select-mat-B" onchange="updateExp3Materials()" class="w-full bg-slate-800 border border-slate-700 rounded-lg p-2.5 text-sm text-white font-bold focus:border-teal-500 outline-none">
+                                    <option value="water">الماء (سائل) - c = 4180 J/kg.°C</option>
+                                    <option value="oil" selected>زيت الذرة - c = 2000 J/kg.°C</option>
+                                    <option value="aluminum">الألومنيوم - c = 900 J/kg.°C</option>
+                                    <option value="copper">النحاس - c = 385 J/kg.°C</option>
+                                    <option value="mercury">الزئبق - c = 140 J/kg.°C</option>
+                                </select>
+                            </div>
+
+                            <div class="flex gap-3">
+                                <button onclick="toggleHeatingExp3()" id="btn-heat-exp3" class="flex-1 py-3 rounded-xl bg-red-600 hover:bg-red-500 text-white font-bold text-sm shadow flex items-center justify-center gap-2">
+                                    <i class="fa-solid fa-fire"></i> تسخين المادتين معاً
+                                </button>
+                                <button onclick="resetExp3()" class="px-4 py-3 rounded-xl bg-slate-800 text-slate-300 hover:text-white text-sm">
+                                    <i class="fa-solid fa-rotate-left"></i>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Right Live Monitor -->
+                        <div class="lg:col-span-7 grid grid-cols-2 gap-4">
+                            <!-- Mat A Card -->
+                            <div class="p-4 rounded-xl bg-slate-900/90 border border-teal-500/30 text-center space-y-2">
+                                <span id="label-mat-A" class="font-bold text-teal-300 text-sm">الماء</span>
+                                <div class="text-xs text-slate-400">الحرارة النوعية: <span id="c-mat-A" class="font-mono text-white">4180</span> J/kg.°C</div>
+                                <div class="text-3xl font-black text-white font-mono my-2"><span id="temp-mat-A">20.0</span> °C</div>
+                                <div id="flame-mat-A" class="flame hidden scale-75"></div>
+                            </div>
+
+                            <!-- Mat B Card -->
+                            <div class="p-4 rounded-xl bg-slate-900/90 border border-amber-500/30 text-center space-y-2">
+                                <span id="label-mat-B" class="font-bold text-amber-300 text-sm">زيت الذرة</span>
+                                <div class="text-xs text-slate-400">الحرارة النوعية: <span id="c-mat-B" class="font-mono text-white">2000</span> J/kg.°C</div>
+                                <div class="text-3xl font-black text-amber-300 font-mono my-2"><span id="temp-mat-B">20.0</span> °C</div>
+                                <div id="flame-mat-B" class="flame hidden scale-75"></div>
+                            </div>
+                        </div>
+
+                    </div>
+
+                    <!-- Interactive Specific Heat Table -->
+                    <div class="mt-6 pt-4 border-t border-slate-800 space-y-3">
+                        <h4 class="font-bold text-amber-300 text-sm flex items-center gap-2">
+                            <i class="fa-solid fa-table-list"></i> جدول قيم الحرارة النوعية التقريبية للمواد (صفحة 88 بالملف):
+                        </h4>
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-xs text-right border-collapse">
+                                <thead>
+                                    <tr class="bg-slate-800 text-slate-300">
+                                        <th class="p-2 border border-slate-700">المادة</th>
+                                        <th class="p-2 border border-slate-700">الزئبق</th>
+                                        <th class="p-2 border border-slate-700">النحاس</th>
+                                        <th class="p-2 border border-slate-700">الحديد</th>
+                                        <th class="p-2 border border-slate-700">الألومنيوم</th>
+                                        <th class="p-2 border border-slate-700">زيت الذرة</th>
+                                        <th class="p-2 border border-slate-700">الثلج</th>
+                                        <th class="p-2 border border-slate-700 text-teal-300">الماء السائل</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr class="font-mono text-slate-200">
+                                        <td class="p-2 border border-slate-700 font-bold bg-slate-900">J/kg.°C</td>
+                                        <td class="p-2 border border-slate-700">140</td>
+                                        <td class="p-2 border border-slate-700">385</td>
+                                        <td class="p-2 border border-slate-700">450</td>
+                                        <td class="p-2 border border-slate-700">900</td>
+                                        <td class="p-2 border border-slate-700">2000</td>
+                                        <td class="p-2 border border-slate-700">2090</td>
+                                        <td class="p-2 border border-slate-700 font-bold text-teal-300 bg-teal-950/30">4180</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Sub Experiment 4: Physical State Effect (Ice vs Water) -->
+            <div id="sub-exp-4" class="sub-experiment-box hidden space-y-6">
+                <div class="glass-card p-6 border-purple-500/30">
+                    <div class="flex items-center justify-between mb-4">
+                        <h3 class="text-xl font-bold text-purple-300 flex items-center gap-2">
+                            <i class="fa-solid fa-cubes-stacked"></i> تجربة (4): أثر الحالة الفيزيائية للمادة (الثلج الصلب vs الماء السائل)
+                        </h3>
+                        <span class="text-xs bg-purple-500/20 text-purple-300 font-bold px-3 py-1 rounded-full">نشاط عملي 3 - صفحة 90</span>
+                    </div>
+
+                    <p class="text-slate-300 text-sm mb-6">
+                        ضع **500g ماء (20°C)** و **500g ثلج (-5°C)** وسخنهما بنفس الشعلة لمدة دقيقتين. لاحظ كيف يرتفع الثلج أسرع لأن حرارته النوعية نصف الماء!
+                    </p>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6 text-center">
+                        <!-- Ice Glass -->
+                        <div class="p-5 rounded-2xl bg-purple-950/30 border border-purple-500/40 space-y-3">
+                            <div class="font-bold text-purple-300"><i class="fa-solid fa-ice-cream"></i> ثلج صلب (500 جرام)</div>
+                            <div class="text-xs text-slate-400">الحرارة النوعية = 2090 J/kg.°C</div>
+                            <div class="text-3xl font-black text-white font-mono my-2"><span id="temp-ice">-5.0</span> °C</div>
+                            <div id="flame-ice" class="flame hidden"></div>
+                        </div>
+
+                        <!-- Water Glass -->
+                        <div class="p-5 rounded-2xl bg-teal-950/30 border border-teal-500/40 space-y-3">
+                            <div class="font-bold text-teal-300"><i class="fa-solid fa-water"></i> ماء سائل (500 جرام)</div>
+                            <div class="text-xs text-slate-400">الحرارة النوعية = 4180 J/kg.°C</div>
+                            <div class="text-3xl font-black text-white font-mono my-2"><span id="temp-liquid">20.0</span> °C</div>
+                            <div id="flame-liquid" class="flame hidden"></div>
+                        </div>
+                    </div>
+
+                    <div class="flex justify-center gap-4 mt-6">
+                        <button onclick="toggleHeatingExp4()" id="btn-heat-exp4" class="px-6 py-2.5 rounded-xl bg-purple-600 hover:bg-purple-500 text-white font-bold text-sm shadow">
+                            <i class="fa-solid fa-fire"></i> ابدأ تسخين الكأسين لمدة دقيقتين
+                        </button>
+                        <button onclick="resetExp4()" class="px-4 py-2.5 rounded-xl bg-slate-800 text-slate-300 hover:text-white text-sm">
+                            <i class="fa-solid fa-rotate-left"></i> إعادة
+                        </button>
+                    </div>
+
+                    <div id="exp4-conclusion" class="hidden p-4 rounded-xl bg-slate-900 border border-purple-500/30 text-sm text-slate-300 space-y-1">
+                        <h4 class="font-bold text-purple-300 flex items-center gap-2">
+                            <i class="fa-solid fa-check"></i> الاستنتاج العلمي المعتمد:
+                        </h4>
+                        <p>
+                            يختلف مقدار التغير في درجة حرارة الكتل المتساوية للمادة الواحدة باختلاف **حالتها الفيزيائية** عند اكتسابها نفس الكمية من الحرارة، لأن <span class="text-purple-300 font-bold">الحرارة النوعية للثلج أقل من الحرارة النوعية للماء السائل</span>.
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+        </section>
+
+
+        <!-- ========================================== -->
+        <!-- TAB 3: REAL-LIFE APPLICATIONS -->
+        <!-- ========================================== -->
+        <section id="section-applications" class="hidden space-y-8 animate-fadeIn">
+            
+            <div class="border-b border-slate-800 pb-4">
+                <h2 class="text-2xl sm:text-3xl font-black text-white flex items-center gap-3">
+                    <i class="fa-solid fa-gears text-amber-400"></i> التطبيقات الحياتية للحرارة النوعية
+                </h2>
+                <p class="text-slate-400 text-sm">تطبيقات من واقع الحياة شرحتها **د. منار** في الملف (الصفحات 88-89)</p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                
+                <!-- Application 1: Car Radiator -->
+                <div class="glass-card p-6 border-teal-500/30 space-y-4 hover:border-teal-500/60 transition">
+                    <div class="w-14 h-14 rounded-2xl bg-teal-500/20 text-teal-300 flex items-center justify-center text-2xl font-bold">
+                        <i class="fa-solid fa-car-battery"></i>
+                    </div>
+                    <h3 class="text-xl font-bold text-teal-300">1. ردياتير السيارة (نظام التبريد)</h3>
+                    <p class="text-slate-300 text-sm leading-relaxed">
+                        يُستخدم الماء كمنظم حراري ممتاز في محركات السيارات والمعامل.
+                    </p>
+                    <div class="p-3 rounded-xl bg-slate-900 text-xs text-amber-300 font-semibold border border-amber-500/20 space-y-1">
+                        <div class="font-bold text-white"><i class="fa-solid fa-circle-question"></i> علل؟</div>
+                        أن الحرارة النوعية للماء **أكبر ما يمكن**، فيمتص كميات كبيرة جداً من الطاقة الحرارية دون حدوث ارتفاع كبير في درجة حرارته، فيحمي المحرك من التلف.
+                    </div>
+                </div>
+
+                <!-- Application 2: Cookware -->
+                <div class="glass-card p-6 border-amber-500/30 space-y-4 hover:border-amber-500/60 transition">
+                    <div class="w-14 h-14 rounded-2xl bg-amber-500/20 text-amber-300 flex items-center justify-center text-2xl font-bold">
+                        <i class="fa-solid fa-kitchen-set"></i>
+                    </div>
+                    <h3 class="text-xl font-bold text-amber-300">2. أواني الطهي (النحاس vs الألومنيوم)</h3>
+                    <p class="text-slate-300 text-sm leading-relaxed">
+                        يفضل استخدام **النحاس** حرارياً على الألومنيوم في صنع أواني التسخين.
+                    </p>
+                    <div class="p-3 rounded-xl bg-slate-900 text-xs text-teal-300 font-semibold border border-teal-500/20 space-y-1">
+                        <div class="font-bold text-white"><i class="fa-solid fa-circle-question"></i> علل؟</div>
+                        لأن الحرارة النوعية للنحاس (385) **أقل** من الحرارة النوعية للألومنيوم (900)، فيسخن النحاس بسرعة أسرع ويوصل الحرارة للطعام في زمن أقل.
+                    </div>
+                </div>
+
+                <!-- Application 3: Thermometers -->
+                <div class="glass-card p-6 border-purple-500/30 space-y-4 hover:border-purple-500/60 transition">
+                    <div class="w-14 h-14 rounded-2xl bg-purple-500/20 text-purple-300 flex items-center justify-center text-2xl font-bold">
+                        <i class="fa-solid fa-temperature-half"></i>
+                    </div>
+                    <h3 class="text-xl font-bold text-purple-300">3. صناعة الترمومترات (الزئبق)</h3>
+                    <p class="text-slate-300 text-sm leading-relaxed">
+                        يُستخدم **الزئبق** بشكل خاص في صناعة الترمومترات الطبية والمعملية.
+                    </p>
+                    <div class="p-3 rounded-xl bg-slate-900 text-xs text-purple-300 font-semibold border border-purple-500/20 space-y-1">
+                        <div class="font-bold text-white"><i class="fa-solid fa-circle-question"></i> علل؟</div>
+                        لأن حرارته النوعية منخفضة جداً (140 J/kg.°C)، فيرتفع درجة حرارته بسرعة كبيرة عند اكتساب أي كمية حرارة صغيرة من جسم المريض.
+                    </div>
+                </div>
+
+            </div>
+        </section>
+
+
+        <!-- ========================================== -->
+        <!-- TAB 4: INTERACTIVE GAMES & ACTIVITIES -->
+        <!-- ========================================== -->
+        <section id="section-games" class="hidden space-y-8 animate-fadeIn">
+            
+            <div class="border-b border-slate-800 pb-4 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+                <div>
+                    <h2 class="text-2xl sm:text-3xl font-black text-white flex items-center gap-3">
+                        <i class="fa-solid fa-gamepad text-purple-400"></i> الأنشطة والألعاب التفاعلية
+                    </h2>
+                    <p class="text-slate-400 text-sm">اختبر مهاراتك بطريقة ممتعة ومبسطة مع ألعاب **د. منار** التعليمية</p>
+                </div>
+                
+                <div class="flex gap-2">
+                    <button onclick="switchGame('game1')" id="btn-g1" class="game-nav-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-purple-600 text-white">لعبة 1: ترتيب الحرارة النوعية</button>
+                    <button onclick="switchGame('game2')" id="btn-g2" class="game-nav-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-slate-800 text-slate-300">لعبة 2: وصل بالذكاء</button>
+                </div>
+            </div>
+
+            <!-- GAME 1: Sort Specific Heat Materials -->
+            <div id="game-container-1" class="glass-card p-6 border-purple-500/30 space-y-6">
+                <div class="flex justify-between items-center">
+                    <h3 class="text-xl font-bold text-purple-300 flex items-center gap-2">
+                        <i class="fa-solid fa-arrow-down-short-wide"></i> لعبة رتب المواد تصاعدياً حسب حرارتها النوعية (من الأقل للأكبر):
+                    </h3>
+                    <span id="game1-score" class="font-mono text-amber-300 font-bold bg-slate-900 px-4 py-1.5 rounded-lg border border-amber-500/30">النقاط: 0</span>
+                </div>
+
+                <p class="text-slate-300 text-sm">
+                    اضغط على بطاقات المواد بالترتيب الصحيح من **أقل حرارة نوعية** إلى **أكبر حرارة نوعية**!
+                </p>
+
+                <div id="sort-cards-pool" class="flex flex-wrap gap-3 justify-center min-h-[80px] p-4 bg-slate-900/60 rounded-2xl border border-dashed border-slate-700">
+                    <!-- Cards will be populated dynamically -->
+                </div>
+
+                <div class="space-y-2">
+                    <div class="text-xs font-bold text-slate-400">ترتيبك الحالي:</div>
+                    <div id="sort-user-slots" class="flex flex-wrap gap-3 justify-center min-h-[60px] p-4 bg-purple-950/20 rounded-2xl border border-purple-500/30">
+                        <span class="text-slate-500 text-xs self-center">انقر على المواد بالترتيب لتظهر هنا...</span>
+                    </div>
+                </div>
+
+                <div class="flex gap-4 justify-center">
+                    <button onclick="checkGame1()" class="px-6 py-2.5 rounded-xl bg-purple-600 hover:bg-purple-500 text-white font-bold text-sm shadow">
+                        <i class="fa-solid fa-circle-check"></i> تحقق من الإجابة
+                    </button>
+                    <button onclick="resetGame1()" class="px-4 py-2.5 rounded-xl bg-slate-800 text-slate-300 hover:text-white text-sm">
+                        <i class="fa-solid fa-rotate-left"></i> إعادة
+                    </button>
+                </div>
+                <div id="game1-feedback" class="text-center font-bold text-sm"></div>
+            </div>
+
+            <!-- GAME 2: Interactive Matching Game -->
+            <div id="game-container-2" class="hidden glass-card p-6 border-teal-500/30 space-y-6">
+                <h3 class="text-xl font-bold text-teal-300 flex items-center gap-2">
+                    <i class="fa-solid fa-link"></i> لعبة التوصيل والربط الذكي بين المفاهيم
+                </h3>
+
+                <p class="text-slate-300 text-sm">اختر المفهوم من العمود الأول ثم انقر على ما يناسبه تماماً من العمود الثاني:</p>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div id="match-col-A" class="space-y-3">
+                        <!-- Concepts Column -->
+                    </div>
+                    <div id="match-col-B" class="space-y-3">
+                        <!-- Definitions Column -->
+                    </div>
+                </div>
+
+                <div class="flex justify-between items-center pt-4 border-t border-slate-800">
+                    <span id="game2-score" class="text-sm font-bold text-amber-300">المطابقات الصحيحة: 0 / 4</span>
+                    <button onclick="resetGame2()" class="px-4 py-2 rounded-xl bg-slate-800 text-slate-300 hover:text-white text-sm">
+                        <i class="fa-solid fa-rotate-left"></i> بدء من جديد
+                    </button>
+                </div>
+            </div>
+
+        </section>
+
+
+        <!-- ========================================== -->
+        <!-- TAB 5: COMPREHENSIVE QUIZ & CERTIFICATE -->
+        <!-- ========================================== -->
+        <section id="section-quiz" class="hidden space-y-8 animate-fadeIn">
+            
+            <div class="border-b border-slate-800 pb-4 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+                <div>
+                    <h2 class="text-2xl sm:text-3xl font-black text-amber-300 flex items-center gap-3">
+                        <i class="fa-solid fa-clipboard-question"></i> الاختبار الشامل على وحدة الحرارة
+                    </h2>
+                    <p class="text-slate-400 text-sm">شامل للأنواع الأربعة: اختر، صح وخطأ، أكمل، وتوصيل - بإشراف **د. منار**</p>
+                </div>
+                <div class="px-4 py-2 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-300 font-bold text-sm">
+                    <i class="fa-solid fa-award"></i> شهادة فورية متوفرة عند الاجتياز!
+                </div>
+            </div>
+
+            <!-- Quiz Main Form Box -->
+            <div id="quiz-main-box" class="glass-card p-6 sm:p-8 border-amber-500/30 space-y-8">
+                
+                <!-- Student Name Input -->
+                <div class="p-4 rounded-2xl bg-slate-900 border border-slate-700 flex flex-col sm:flex-row items-center gap-4">
+                    <label for="student-name" class="font-bold text-slate-200 text-sm whitespace-nowrap">اسم الطالب / الطالبة الثلاثي:</label>
+                    <input type="text" id="student-name" placeholder="أدخل اسمك هنا للحصول على الشهادة..." class="w-full bg-slate-800 border border-slate-600 rounded-xl px-4 py-2.5 text-white text-sm focus:border-amber-400 outline-none">
+                </div>
+
+                <!-- QUESTION GROUP 1: MULTIPLE CHOICE (اختر) -->
+                <div class="space-y-4">
+                    <h3 class="text-lg font-bold text-teal-300 border-b border-teal-500/20 pb-2 flex items-center gap-2">
+                        <i class="fa-solid fa-list-check"></i> أولاً: أسئلة اختر الإجابة الصحيحة:
+                    </h3>
+
+                    <!-- Q1 -->
+                    <div class="p-4 rounded-xl bg-slate-900/60 border border-slate-800 space-y-3">
+                        <p class="font-bold text-sm text-slate-200">1. المادة التي تتطلب أكبر كمية حرارة لرفع درجة حرارة 1 كجم منها بمقدار 1°C هي:</p>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+                            <label class="p-2.5 rounded-lg bg-slate-800 hover:bg-slate-700 cursor-pointer flex items-center gap-2">
+                                <input type="radio" name="mcq-1" value="A"> أ) الألومنيوم
+                            </label>
+                            <label class="p-2.5 rounded-lg bg-slate-800 hover:bg-slate-700 cursor-pointer flex items-center gap-2">
+                                <input type="radio" name="mcq-1" value="B"> ب) الماء السائل
+                            </label>
+                            <label class="p-2.5 rounded-lg bg-slate-800 hover:bg-slate-700 cursor-pointer flex items-center gap-2">
+                                <input type="radio" name="mcq-1" value="C"> ج) الزئبق
+                            </label>
+                            <label class="p-2.5 rounded-lg bg-slate-800 hover:bg-slate-700 cursor-pointer flex items-center gap-2">
+                                <input type="radio" name="mcq-1" value="D"> د) النحاس
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- Q2 (From Page 3 of PDF) -->
+                    <div class="p-4 rounded-xl bg-slate-900/60 border border-slate-800 space-y-3">
+                        <p class="font-bold text-sm text-slate-200">2. عند إلقاء كتلة معدنية (80°C) في كؤوس ماء مختلفة، يكون مقدار الارتفاع في درجة حرارة الماء أكبر ما يمكن في كأس يحتوى على:</p>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+                            <label class="p-2.5 rounded-lg bg-slate-800 hover:bg-slate-700 cursor-pointer flex items-center gap-2">
+                                <input type="radio" name="mcq-2" value="A"> أ) 100ml ماء عند 80°C
+                            </label>
+                            <label class="p-2.5 rounded-lg bg-slate-800 hover:bg-slate-700 cursor-pointer flex items-center gap-2">
+                                <input type="radio" name="mcq-2" value="B"> ب) 100ml ماء عند 20°C
+                            </label>
+                            <label class="p-2.5 rounded-lg bg-slate-800 hover:bg-slate-700 cursor-pointer flex items-center gap-2">
+                                <input type="radio" name="mcq-2" value="C"> ج) 50ml ماء عند 20°C
+                            </label>
+                            <label class="p-2.5 rounded-lg bg-slate-800 hover:bg-slate-700 cursor-pointer flex items-center gap-2">
+                                <input type="radio" name="mcq-2" value="D"> د) 50ml ماء عند 80°C
+                            </label>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- QUESTION GROUP 2: TRUE / FALSE (صح وخطأ) -->
+                <div class="space-y-4">
+                    <h3 class="text-lg font-bold text-amber-300 border-b border-amber-500/20 pb-2 flex items-center gap-2">
+                        <i class="fa-solid fa-circle-xmark"></i> ثانياً: أسئلة صح أم خطأ:
+                    </h3>
+
+                    <!-- TF 1 -->
+                    <div class="p-4 rounded-xl bg-slate-900/60 border border-slate-800 flex flex-col sm:flex-row justify-between sm:items-center gap-3">
+                        <p class="font-bold text-sm text-slate-200">1. تزداد الحرارة النوعية للمادة بزيادة كتلتها.</p>
+                        <div class="flex gap-4 text-xs font-bold">
+                            <label class="flex items-center gap-1 cursor-pointer"><input type="radio" name="tf-1" value="true"> صح</label>
+                            <label class="flex items-center gap-1 cursor-pointer"><input type="radio" name="tf-1" value="false"> خطأ</label>
+                        </div>
+                    </div>
+
+                    <!-- TF 2 -->
+                    <div class="p-4 rounded-xl bg-slate-900/60 border border-slate-800 flex flex-col sm:flex-row justify-between sm:items-center gap-3">
+                        <p class="font-bold text-sm text-slate-200">2. الحرارة النوعية للثلج تساوي تماماً الحرارة النوعية للماء السائل.</p>
+                        <div class="flex gap-4 text-xs font-bold">
+                            <label class="flex items-center gap-1 cursor-pointer"><input type="radio" name="tf-2" value="true"> صح</label>
+                            <label class="flex items-center gap-1 cursor-pointer"><input type="radio" name="tf-2" value="false"> خطأ</label>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- QUESTION GROUP 3: FILL IN THE BLANKS (أكمل) -->
+                <div class="space-y-4">
+                    <h3 class="text-lg font-bold text-purple-300 border-b border-purple-500/20 pb-2 flex items-center gap-2">
+                        <i class="fa-solid fa-pen"></i> ثالثاً: أسئلة أكمل الجمل التالية:
+                    </h3>
+
+                    <!-- Fill 1 -->
+                    <div class="p-4 rounded-xl bg-slate-900/60 border border-slate-800 space-y-2">
+                        <p class="font-bold text-sm text-slate-200">1. عند تسخين كتل متساوية من مواد مختلفة لنفس الفترة، المادة ذات الحرارة النوعية الأكثر ترتفع درجة حرارتها بمقدار <input type="text" id="fill-1" placeholder="أكمل..." class="bg-slate-800 border border-slate-600 rounded px-2 py-1 text-teal-300 text-xs w-28 text-center outline-none">.</p>
+                    </div>
+
+                    <!-- Fill 2 -->
+                    <div class="p-4 rounded-xl bg-slate-900/60 border border-slate-800 space-y-2">
+                        <p class="font-bold text-sm text-slate-200">2. تُقدر الحرارة النوعية بوحدة <input type="text" id="fill-2" placeholder="أكتب الوحدة..." class="bg-slate-800 border border-slate-600 rounded px-2 py-1 text-teal-300 text-xs w-32 text-center outline-none">.</p>
+                    </div>
+                </div>
+
+                <!-- Submit Button -->
+                <div class="text-center pt-4">
+                    <button onclick="submitQuiz()" class="px-8 py-3.5 rounded-2xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-slate-950 font-black text-base shadow-xl shadow-amber-500/20 hover:scale-105 transition">
+                        <i class="fa-solid fa-paper-plane"></i> تسليم الاختبار وإظهار النتيجة
+                    </button>
+                </div>
+
+            </div>
+
+            <!-- Result & Certificate Box (Hidden initially) -->
+            <div id="quiz-result-box" class="hidden glass-card p-8 border-amber-500/40 text-center space-y-6">
+                <div class="w-20 h-20 mx-auto rounded-full bg-amber-500/20 text-amber-400 flex items-center justify-center text-4xl">
+                    <i class="fa-solid fa-trophy"></i>
+                </div>
+                
+                <h3 class="text-2xl font-black text-white">نتيجة الاختبار الشامل</h3>
+                <div class="text-4xl font-black text-amber-300 font-mono" id="score-display">0 / 100</div>
+                <p id="grade-comment" class="text-slate-300 text-sm font-bold"></p>
+
+                <!-- Certificate Template -->
+                <div id="certificate-card" class="max-w-2xl mx-auto p-8 rounded-3xl bg-slate-950 border-4 border-amber-500/50 shadow-2xl relative overflow-hidden text-right space-y-6">
+                    <div class="absolute top-0 right-0 w-32 h-32 bg-amber-500/10 rounded-full blur-2xl pointer-events-none"></div>
+                    
+                    <div class="flex justify-between items-center border-b border-amber-500/30 pb-4">
+                        <div>
+                            <h4 class="text-2xl font-black text-amber-300">شهادة تقدير وتفوق علمي</h4>
+                            <p class="text-xs text-slate-400">منصة العلوم الرقمية التفاعلية</p>
+                        </div>
+                        <div class="text-left text-xs text-amber-400 font-bold">
+                            إشراف: الدكتورة منار
+                        </div>
+                    </div>
+
+                    <div class="space-y-4 py-2">
+                        <p class="text-slate-200 text-base leading-relaxed">
+                            تشهد <span class="text-amber-300 font-bold">الدكتورة منار</span> بأن الطالب/طالبة:
+                            <br>
+                            <span id="cert-student-name" class="text-2xl font-black text-teal-300 underline block my-2 text-center">اسم الطالب</span>
+                            قد أتم بنجاح كفاءة الاختبار الشامل في وحدة **"العوامل المؤثرة على تغير درجة حرارة الأجسام والحرارة النوعية"** بنسبة نجاح قدرها:
+                            <span id="cert-score-percent" class="text-amber-400 font-bold">100%</span>.
+                        </p>
+                    </div>
+
+                    <div class="flex justify-between items-end border-t border-slate-800 pt-4 text-xs text-slate-400">
+                        <div>التاريخ: <span id="cert-date">18 أغسطس 2026</span></div>
+                        <div class="text-center font-bold text-amber-300">
+                            التوقيع الاعتمادي<br>
+                            <span class="font-black text-sm underline">د. منار</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="flex justify-center gap-4">
+                    <button onclick="window.print()" class="px-6 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-500 text-white font-bold text-sm shadow">
+                        <i class="fa-solid fa-print"></i> طباعة الشهادة
+                    </button>
+                    <button onclick="resetQuiz()" class="px-6 py-2.5 rounded-xl bg-slate-800 text-slate-300 hover:text-white font-bold text-sm">
+                        <i class="fa-solid fa-rotate-left"></i> إعادة الاختبار
+                    </button>
+                </div>
+            </div>
+
+        </section>
+
+    </main>
+
+    <!-- FOOTER -->
+    <footer class="bg-slate-950 border-t border-slate-800 py-6 mt-12">
+        <div class="max-w-7xl mx-auto px-4 text-center space-y-2">
+            <p class="text-slate-400 text-xs sm:text-sm font-semibold">
+                جميع الحقوق محفوظة © 2026 | تطبيق العلوم التفاعلي بإشراف <span class="text-amber-300 font-bold">الدكتورة منار</span>
+            </p>
+            <p class="text-slate-500 text-xs">تطوير مخصص للتجارب والأنشطة والحرارة النوعية للوحدة الأولى</p>
+        </div>
+    </footer>
+
+    <script>
+        // Sound synthesis helper
+        function playTone(freq = 440, type = 'sine', duration = 0.15) {
+            try {
+                const ctx = new (window.AudioContext || window.webkitAudioContext)();
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.type = type;
+                osc.frequency.value = freq;
+                gain.gain.setValueAtTime(0.1, ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + duration);
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.start();
+                osc.stop(ctx.currentTime + duration);
+            } catch (e) {}
+        }
+
+        // Tab Navigation Logic
+        function switchTab(tabId) {
+            playTone(520, 'sine', 0.1);
+            document.querySelectorAll('main > section').forEach(sec => sec.classList.add('hidden'));
+            document.getElementById('section-' + tabId).classList.remove('hidden');
+
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.classList.remove('bg-brand-600', 'text-white', 'shadow-md');
+                btn.classList.add('text-slate-300');
+            });
+
+            const activeBtn = document.getElementById('nav-' + tabId);
+            if (activeBtn) {
+                activeBtn.classList.add('bg-brand-600', 'text-white', 'shadow-md');
+                activeBtn.classList.remove('text-slate-300');
+            }
+
+            if (tabId === 'experiments') {
+                initExp2Chart();
+            }
+        }
+
+        function toggleMobileMenu() {
+            document.getElementById('mobile-menu').classList.toggle('hidden');
+        }
+
+        function showSubExp(expKey) {
+            playTone(600, 'sine', 0.08);
+            document.querySelectorAll('.sub-experiment-box').forEach(box => box.classList.add('hidden'));
+            document.querySelectorAll('.exp-tab-btn').forEach(btn => {
+                btn.classList.remove('bg-brand-600', 'text-white');
+                btn.classList.add('bg-slate-800', 'text-slate-300');
+            });
+
+            const num = expKey.replace('exp', '');
+            document.getElementById('sub-exp-' + num).classList.remove('hidden');
+            document.getElementById('sub-' + expKey).classList.add('bg-brand-600', 'text-white');
+            document.getElementById('sub-' + expKey).classList.remove('bg-slate-800', 'text-slate-300');
+        }
+
+        function runExp1Step1() {
+            playTone(400, 'triangle', 0.2);
+            document.getElementById('hand-left-status').innerHTML = '<i class="fa-solid fa-hand text-red-500 animate-bounce"></i>';
+            document.getElementById('hand-left-desc').innerText = 'اليد تشعر بالسخونة (تكتسب حرارة)';
+            
+            document.getElementById('hand-right-status').innerHTML = '<i class="fa-solid fa-hand scale-x-[-1] text-cyan-400 animate-bounce"></i>';
+            document.getElementById('hand-right-desc').innerText = 'اليد تشعر بالبرودة (تفقد حرارة)';
+
+            const step2Btn = document.getElementById('btn-exp1-step2');
+            step2Btn.disabled = false;
+            step2Btn.classList.remove('bg-slate-700', 'text-slate-500', 'cursor-not-allowed');
+            step2Btn.classList.add('bg-teal-500', 'text-slate-950', 'hover:bg-teal-400', 'cursor-pointer');
+        }
+
+        function runExp1Step2() {
+            playTone(700, 'sine', 0.25);
+            document.getElementById('hands-middle-status').innerHTML = `
+                <div class="text-center text-xs text-red-400 font-bold"><i class="fa-solid fa-hand text-3xl"></i><br>تشعر بالبرودة!</div>
+                <div class="text-center text-xs text-cyan-400 font-bold"><i class="fa-solid fa-hand scale-x-[-1] text-3xl"></i><br>تشعر بالسخونة!</div>
+            `;
+            document.getElementById('hands-middle-desc').innerText = 'نفس الماء الفاتر أحدث شعورين مختلفين!';
+            document.getElementById('exp1-conclusion').classList.remove('hidden');
+        }
+
+        function resetExp1() {
+            document.getElementById('hand-left-status').innerHTML = '<i class="fa-solid fa-hand"></i>';
+            document.getElementById('hand-left-desc').innerText = 'انقر لبدء التجربة';
+            document.getElementById('hand-right-status').innerHTML = '<i class="fa-solid fa-hand scale-x-[-1]"></i>';
+            document.getElementById('hand-right-desc').innerText = 'انقر لبدء التجربة';
+            document.getElementById('hands-middle-status').innerHTML = '<i class="fa-solid fa-hand"></i><i class="fa-solid fa-hand scale-x-[-1]"></i>';
+            document.getElementById('hands-middle-desc').innerText = 'كأس ماء الصنبور';
+            document.getElementById('exp1-conclusion').classList.add('hidden');
+        }
+
+
+        let heatingExp2 = false;
+        let timerExp2Val = 0;
+        let timerExp2Interval = null;
+        let tempA = 20.0, tempB = 20.0;
+        let chartExp2Obj = null;
+
+        function initExp2Chart() {
+            if (chartExp2Obj) return;
+            const ctx = document.getElementById('chartExp2').getContext('2d');
+            chartExp2Obj = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: ['0s'],
+                    datasets: [
+                        { label: 'الكأس A (1 kg ماء)', data: [20], borderColor: '#14b8a6', backgroundColor: '#14b8a622', tension: 0.3 },
+                        { label: 'الكأس B (½ kg ماء)', data: [20], borderColor: '#f59e0b', backgroundColor: '#f59e0b22', tension: 0.3 }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: { title: { display: true, text: 'درجة الحرارة (°C)', color: '#94a3b8' }, ticks: { color: '#94a3b8' } },
+                        x: { ticks: { color: '#94a3b8' } }
+                    },
+                    plugins: { legend: { labels: { color: '#f8fafc' } } }
+                }
+            });
+        }
+
+        function toggleHeatingExp2() {
+            heatingExp2 = !heatingExp2;
+            const btn = document.getElementById('btn-heat-exp2');
+            const flameA = document.getElementById('flame-A');
+            const flameB = document.getElementById('flame-B');
+
+            if (heatingExp2) {
+                playTone(300, 'sawtooth', 0.3);
+                btn.innerHTML = '<i class="fa-solid fa-pause"></i> إيقاف التسخين';
+                btn.classList.replace('bg-red-600', 'bg-amber-600');
+                flameA.classList.remove('hidden');
+                flameB.classList.remove('hidden');
+
+                timerExp2Interval = setInterval(() => {
+                    timerExp2Val++;
+                    // Mass B is 0.5kg -> heats twice as fast as A (1kg)
+                    tempA += 0.3; 
+                    tempB += 0.6; 
+
+                    document.getElementById('temp-A').innerText = tempA.toFixed(1);
+                    document.getElementById('temp-B').innerText = tempB.toFixed(1);
+                    document.getElementById('delta-A').innerText = (tempA - 20).toFixed(1);
+                    document.getElementById('delta-B').innerText = (tempB - 20).toFixed(1);
+
+                    // Update Mercury height %
+                    document.getElementById('thermo-A').style.height = Math.min(100, (tempA / 100) * 100) + '%';
+                    document.getElementById('thermo-B').style.height = Math.min(100, (tempB / 100) * 100) + '%';
+
+                    // Update Timer
+                    const mins = String(Math.floor(timerExp2Val / 60)).padStart(2, '0');
+                    const secs = String(timerExp2Val % 60).padStart(2, '0');
+                    document.getElementById('timer-exp2').innerText = `${mins}:${secs}`;
+
+                    // Update Chart
+                    if (chartExp2Obj && timerExp2Val % 2 === 0) {
+                        chartExp2Obj.data.labels.push(timerExp2Val + 's');
+                        chartExp2Obj.data.datasets[0].data.push(tempA);
+                        chartExp2Obj.data.datasets[1].data.push(tempB);
+                        chartExp2Obj.update();
+                    }
+                }, 500);
+            } else {
+                btn.innerHTML = '<i class="fa-solid fa-fire"></i> تشغيل شعلة بنسن';
+                btn.classList.replace('bg-amber-600', 'bg-red-600');
+                flameA.classList.add('hidden');
+                flameB.classList.add('hidden');
+                clearInterval(timerExp2Interval);
+            }
+        }
+
+        function resetExp2() {
+            heatingExp2 = false;
+            clearInterval(timerExp2Interval);
+            timerExp2Val = 0;
+            tempA = 20.0; tempB = 20.0;
+            document.getElementById('temp-A').innerText = '20.0';
+            document.getElementById('temp-B').innerText = '20.0';
+            document.getElementById('delta-A').innerText = '0.0';
+            document.getElementById('delta-B').innerText = '0.0';
+            document.getElementById('thermo-A').style.height = '20%';
+            document.getElementById('thermo-B').style.height = '20%';
+            document.getElementById('timer-exp2').innerText = '00:00';
+            document.getElementById('flame-A').classList.add('hidden');
+            document.getElementById('flame-B').classList.add('hidden');
+            document.getElementById('btn-heat-exp2').innerHTML = '<i class="fa-solid fa-fire"></i> تشغيل شعلة بنسن';
+
+            if (chartExp2Obj) {
+                chartExp2Obj.data.labels = ['0s'];
+                chartExp2Obj.data.datasets[0].data = [20];
+                chartExp2Obj.data.datasets[1].data = [20];
+                chartExp2Obj.update();
+            }
+        }
+
+
+        const matData = {
+            water: { name: 'الماء السائل', c: 4180 },
+            oil: { name: 'زيت الذرة', c: 2000 },
+            aluminum: { name: 'الألومنيوم', c: 900 },
+            copper: { name: 'النحاس', c: 385 },
+            mercury: { name: 'الزئبق', c: 140 }
+        };
+
+        let tempMatA = 20.0, tempMatB = 20.0;
+        let heatingExp3 = false;
+        let timerExp3Interval = null;
+
+        function updateExp3Materials() {
+            const matAKey = document.getElementById('select-mat-A').value;
+            const matBKey = document.getElementById('select-mat-B').value;
+
+            document.getElementById('label-mat-A').innerText = matData[matAKey].name;
+            document.getElementById('c-mat-A').innerText = matData[matAKey].c;
+
+            document.getElementById('label-mat-B').innerText = matData[matBKey].name;
+            document.getElementById('c-mat-B').innerText = matData[matBKey].c;
+
+            resetExp3();
+        }
+
+        function toggleHeatingExp3() {
+            heatingExp3 = !heatingExp3;
+            const btn = document.getElementById('btn-heat-exp3');
+            const flameA = document.getElementById('flame-mat-A');
+            const flameB = document.getElementById('flame-mat-B');
+
+            if (heatingExp3) {
+                playTone(350, 'sawtooth', 0.2);
+                btn.innerHTML = '<i class="fa-solid fa-pause"></i> إيقاف التسخين';
+                flameA.classList.remove('hidden');
+                flameB.classList.remove('hidden');
+
+                const matAKey = document.getElementById('select-mat-A').value;
+                const matBKey = document.getElementById('select-mat-B').value;
+
+                timerExp3Interval = setInterval(() => {
+                    // ΔT = Q / (m * c) -> Inverse proportional to specific heat c
+                    tempMatA += (2000 / matData[matAKey].c);
+                    tempMatB += (2000 / matData[matBKey].c);
+
+                    document.getElementById('temp-mat-A').innerText = tempMatA.toFixed(1);
+                    document.getElementById('temp-mat-B').innerText = tempMatB.toFixed(1);
+                }, 400);
+            } else {
+                btn.innerHTML = '<i class="fa-solid fa-fire"></i> تسخين المادتين معاً';
+                flameA.classList.add('hidden');
+                flameB.classList.add('hidden');
+                clearInterval(timerExp3Interval);
+            }
+        }
+
+        function resetExp3() {
+            heatingExp3 = false;
+            clearInterval(timerExp3Interval);
+            tempMatA = 20.0; tempMatB = 20.0;
+            document.getElementById('temp-mat-A').innerText = '20.0';
+            document.getElementById('temp-mat-B').innerText = '20.0';
+            document.getElementById('flame-mat-A').classList.add('hidden');
+            document.getElementById('flame-mat-B').classList.add('hidden');
+            document.getElementById('btn-heat-exp3').innerHTML = '<i class="fa-solid fa-fire"></i> تسخين المادتين معاً';
+        }
+
+
+        let tempIce = -5.0, tempLiquid = 20.0;
+        let heatingExp4 = false;
+        let timerExp4Interval = null;
+
+        function toggleHeatingExp4() {
+            heatingExp4 = !heatingExp4;
+            const btn = document.getElementById('btn-heat-exp4');
+            const flameIce = document.getElementById('flame-ice');
+            const flameLiquid = document.getElementById('flame-liquid');
+
+            if (heatingExp4) {
+                playTone(450, 'triangle', 0.2);
+                btn.innerHTML = '<i class="fa-solid fa-pause"></i> إيقاف التسخين';
+                flameIce.classList.remove('hidden');
+                flameLiquid.classList.remove('hidden');
+
+                timerExp4Interval = setInterval(() => {
+                    // Ice c = 2090 J/kg°C, Water c = 4180 J/kg°C -> Ice temp increases twice as fast
+                    tempIce += 0.8;
+                    tempLiquid += 0.4;
+
+                    document.getElementById('temp-ice').innerText = tempIce.toFixed(1);
+                    document.getElementById('temp-liquid').innerText = tempLiquid.toFixed(1);
+
+                    document.getElementById('exp4-conclusion').classList.remove('hidden');
+                }, 400);
+            } else {
+                btn.innerHTML = '<i class="fa-solid fa-fire"></i> ابدأ تسخين الكأسين لمدة دقيقتين';
+                flameIce.classList.add('hidden');
+                flameLiquid.classList.add('hidden');
+                clearInterval(timerExp4Interval);
+            }
+        }
+
+        function resetExp4() {
+            heatingExp4 = false;
+            clearInterval(timerExp4Interval);
+            tempIce = -5.0; tempLiquid = 20.0;
+            document.getElementById('temp-ice').innerText = '-5.0';
+            document.getElementById('temp-liquid').innerText = '20.0';
+            document.getElementById('flame-ice').classList.add('hidden');
+            document.getElementById('flame-liquid').classList.add('hidden');
+            document.getElementById('exp4-conclusion').classList.add('hidden');
+            document.getElementById('btn-heat-exp4').innerHTML = '<i class="fa-solid fa-fire"></i> ابدأ تسخين الكأسين لمدة دقيقتين';
+        }
+
+
+        // GAME 1 DATA
+        const game1Items = [
+            { id: 'mercury', name: 'الزئبق (140)', c: 140 },
+            { id: 'copper', name: 'النحاس (385)', c: 385 },
+            { id: 'aluminum', name: 'الألومنيوم (900)', c: 900 },
+            { id: 'ice', name: 'الثلج (2090)', c: 2090 },
+            { id: 'water', name: 'الماء السائل (4180)', c: 4180 }
+        ];
+
+        let game1UserOrder = [];
+
+        function initGame1() {
+            const pool = document.getElementById('sort-cards-pool');
+            pool.innerHTML = '';
+            // Shuffle
+            const shuffled = [...game1Items].sort(() => Math.random() - 0.5);
+            shuffled.forEach(item => {
+                const btn = document.createElement('button');
+                btn.className = 'px-4 py-2 rounded-xl bg-slate-800 hover:bg-purple-600 text-white font-bold text-xs shadow transition border border-purple-500/30';
+                btn.innerText = item.name;
+                btn.onclick = () => selectGame1Item(item, btn);
+                pool.appendChild(btn);
+            });
+        }
+
+        function selectGame1Item(item, btnElement) {
+            playTone(500, 'sine', 0.1);
+            if (game1UserOrder.find(x => x.id === item.id)) return;
+
+            game1UserOrder.push(item);
+            btnElement.disabled = true;
+            btnElement.classList.add('opacity-40', 'cursor-not-allowed');
+
+            const slots = document.getElementById('sort-user-slots');
+            if (game1UserOrder.length === 1) slots.innerHTML = '';
+
+            const tag = document.createElement('span');
+            tag.className = 'px-3 py-1.5 rounded-lg bg-purple-600 text-white font-bold text-xs flex items-center gap-2 animate-fadeIn';
+            tag.innerText = `${game1UserOrder.length}. ${item.name}`;
+            slots.appendChild(tag);
+        }
+
+        function checkGame1() {
+            const isCorrect = game1UserOrder.every((item, idx) => {
+                return idx === 0 || item.c >= game1UserOrder[idx - 1].c;
+            }) && game1UserOrder.length === game1Items.length;
+
+            const feedback = document.getElementById('game1-feedback');
+            if (isCorrect) {
+                playTone(800, 'sine', 0.4);
+                feedback.className = 'text-teal-300 font-bold text-sm text-center';
+                feedback.innerText = 'أحسنت برافو! الترتيب التصاعدي صحيح تماماً من الأقل حرارة نوعية إلى الأكبر!';
+                document.getElementById('game1-score').innerText = 'النقاط: 100';
+            } else {
+                playTone(200, 'sawtooth', 0.3);
+                feedback.className = 'text-red-400 font-bold text-sm text-center';
+                feedback.innerText = 'حاول مرة أخرى! الترتيب الصحيح: الزئبق < النحاس < الألومنيوم < الثلج < الماء السائل';
+            }
+        }
+
+        function resetGame1() {
+            game1UserOrder = [];
+            document.getElementById('sort-user-slots').innerHTML = '<span class="text-slate-500 text-xs self-center">انقر على المواد بالترتيب لتظهر هنا...</span>';
+            document.getElementById('game1-feedback').innerText = '';
+            document.getElementById('game1-score').innerText = 'النقاط: 0';
+            initGame1();
+        }
+
+        function switchGame(gId) {
+            playTone(600, 'sine', 0.08);
+            if (gId === 'game1') {
+                document.getElementById('game-container-1').classList.remove('hidden');
+                document.getElementById('game-container-2').classList.add('hidden');
+                document.getElementById('btn-g1').className = 'game-nav-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-purple-600 text-white';
+                document.getElementById('btn-g2').className = 'game-nav-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-slate-800 text-slate-300';
+            } else {
+                document.getElementById('game-container-1').classList.add('hidden');
+                document.getElementById('game-container-2').classList.remove('hidden');
+                document.getElementById('btn-g2').className = 'game-nav-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-teal-600 text-white';
+                document.getElementById('btn-g1').className = 'game-nav-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-slate-800 text-slate-300';
+                initGame2();
+            }
+        }
+
+        // GAME 2 DATA (Matching)
+        const matchPairs = [
+            { id: 1, concept: 'الحرارة النوعية للماء السائل', def: '4180 J/kg.°C (أعلى قيمة)' },
+            { id: 2, concept: 'استخدام الزئبق بالترمومتر', def: 'حرارته النوعية منخفضة جداً (140)' },
+            { id: 3, concept: 'ردياتير السيارة', def: 'الماء يمتص حرارة كبيرة دون تغير كبير لدرجته' },
+            { id: 4, concept: 'كتلة المادة الأقل', def: 'ترتفع درجة حرارتها بمقدار أكبر لنفس الطاقة' }
+        ];
+
+        let selectedConcept = null;
+        let matchedCount = 0;
+
+        function initGame2() {
+            matchedCount = 0;
+            document.getElementById('game2-score').innerText = 'المطابقات الصحيحة: 0 / 4';
+            const colA = document.getElementById('match-col-A');
+            const colB = document.getElementById('match-col-B');
+            colA.innerHTML = ''; colB.innerHTML = '';
+
+            matchPairs.forEach(pair => {
+                const bA = document.createElement('button');
+                bA.className = 'w-full p-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-right text-xs font-bold text-teal-300 border border-slate-700';
+                bA.innerText = pair.concept;
+                bA.onclick = () => {
+                    playTone(500, 'sine', 0.1);
+                    document.querySelectorAll('#match-col-A button').forEach(b => b.classList.remove('ring-2', 'ring-teal-400'));
+                    bA.classList.add('ring-2', 'ring-teal-400');
+                    selectedConcept = pair;
+                };
+                colA.appendChild(bA);
+            });
+
+            // Shuffle definitions
+            const shuffledDefs = [...matchPairs].sort(() => Math.random() - 0.5);
+            shuffledDefs.forEach(pair => {
+                const bB = document.createElement('button');
+                bB.className = 'w-full p-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-right text-xs font-bold text-amber-300 border border-slate-700';
+                bB.innerText = pair.def;
+                bB.onclick = () => {
+                    if (!selectedConcept) return;
+                    if (selectedConcept.id === pair.id) {
+                        playTone(800, 'sine', 0.3);
+                        bB.className = 'w-full p-3 rounded-xl bg-teal-950 border border-teal-500 text-teal-300 text-xs font-bold pointer-events-none opacity-60';
+                        // Disable matched concept
+                        document.querySelectorAll('#match-col-A button').forEach(b => {
+                            if (b.innerText === selectedConcept.concept) {
+                                b.className = 'w-full p-3 rounded-xl bg-teal-950 border border-teal-500 text-teal-300 text-xs font-bold pointer-events-none opacity-60';
+                            }
+                        });
+                        matchedCount++;
+                        document.getElementById('game2-score').innerText = `المطابقات الصحيحة: ${matchedCount} / 4`;
+                        selectedConcept = null;
+                        if (matchedCount === 4) confetti();
+                    } else {
+                        playTone(200, 'sawtooth', 0.2);
+                    }
+                };
+                colB.appendChild(bB);
+            });
+        }
+
+        function resetGame2() {
+            selectedConcept = null;
+            initGame2();
+        }
+
+
+        function submitQuiz() {
+            const studentName = document.getElementById('student-name').value.trim() || 'طالب متميز';
+            let score = 0;
+
+            // MCQ 1: Water (B)
+            const mcq1 = document.querySelector('input[name="mcq-1"]:checked')?.value;
+            if (mcq1 === 'B') score += 25;
+
+            // MCQ 2: 50ml at 20C (C)
+            const mcq2 = document.querySelector('input[name="mcq-2"]:checked')?.value;
+            if (mcq2 === 'C') score += 25;
+
+            // TF 1: False (False)
+            const tf1 = document.querySelector('input[name="tf-1"]:checked')?.value;
+            if (tf1 === 'false') score += 15;
+
+            // TF 2: False (False)
+            const tf2 = document.querySelector('input[name="tf-2"]:checked')?.value;
+            if (tf2 === 'false') score += 15;
+
+            // Fill 1: أقل / أصغر
+            const fill1 = document.getElementById('fill-1').value.trim();
+            if (fill1.includes('أقل') || fill1.includes('اصغر') || fill1.includes('أصغر')) score += 10;
+
+            // Fill 2: J/kg.°C
+            const fill2 = document.getElementById('fill-2').value.trim().toLowerCase();
+            if (fill2.includes('j') || fill2.includes('جول')) score += 10;
+
+            // Display Results
+            document.getElementById('quiz-main-box').classList.add('hidden');
+            document.getElementById('quiz-result-box').classList.remove('hidden');
+
+            document.getElementById('score-display').innerText = `${score} / 100`;
+            document.getElementById('cert-student-name').innerText = studentName;
+            document.getElementById('cert-score-percent').innerText = `${score}%`;
+
+            const today = new Date().toLocaleDateString('ar-EG', { year: 'numeric', month: 'long', day: 'numeric' });
+            document.getElementById('cert-date').innerText = today;
+
+            const comment = document.getElementById('grade-comment');
+            if (score >= 80) {
+                playTone(900, 'sine', 0.5);
+                comment.innerText = 'ممتاز جداً! حصلت على تقدير مرتفع شهادة الدكتورة منار المعتمدة جاهزة للطباعة!';
+                confetti({ particleCount: 100, spread: 70, origin: { y: 0.6 } });
+            } else {
+                playTone(400, 'triangle', 0.4);
+                comment.innerText = 'أداء جيد! يمكنك مراجعة التجارب التفاعلية وإعادة الاختبار للحصول على 100%.';
+            }
+        }
+
+        function resetQuiz() {
+            document.getElementById('quiz-main-box').classList.remove('hidden');
+            document.getElementById('quiz-result-box').classList.add('hidden');
+        }
+
+        // On Load Initializations
+        window.onload = function() {
+            initGame1();
+        };
+    </script>
+</body>
+</html>
